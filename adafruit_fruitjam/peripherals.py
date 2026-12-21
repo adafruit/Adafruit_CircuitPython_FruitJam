@@ -27,7 +27,6 @@ Implementation Notes
 """
 
 import os
-import sys
 import time
 
 import adafruit_sdcard
@@ -104,13 +103,15 @@ def request_display_config(width=None, height=None, color_depth=None):
         # Release any display and its resources kept from an earlier run.
         # The built-in display uses the DVI pins, so release it too,
         # even if it is not supervisor.runtime.display.
-        if sys.implementation.version[0] < 11:
+        # Fruit Jam has board.DISPLAY only in versions after CircuitPython 11.0.0.
+        builtin_display = getattr(board, "DISPLAY", None)
+        if builtin_display is None:
+            # Without board.DISPLAY, release_displays() is the only way to
+            # release a built-in display that is not supervisor.runtime.display.
             displayio.release_displays()
         else:
             if supervisor.runtime.display:
                 supervisor.runtime.display.deinit()
-            # Fruit Jam has board.DISPLAY only in versions after CircuitPython 11.0.0.
-            builtin_display = getattr(board, "DISPLAY", None)
             if builtin_display:
                 builtin_display.deinit()
         fb = picodvi.Framebuffer(
