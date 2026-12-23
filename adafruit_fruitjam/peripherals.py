@@ -100,7 +100,20 @@ def request_display_config(width=None, height=None, color_depth=None):
     requested_config = (width, height, color_depth)
 
     if requested_config != get_display_config():
-        displayio.release_displays()
+        # Release any display and its resources kept from an earlier run.
+        # The built-in display uses the DVI pins, so release it too,
+        # even if it is not supervisor.runtime.display.
+        # Fruit Jam has board.DISPLAY only in versions after CircuitPython 11.0.0.
+        builtin_display = getattr(board, "DISPLAY", None)
+        if builtin_display is None:
+            # Without board.DISPLAY, release_displays() is the only way to
+            # release a built-in display that is not supervisor.runtime.display.
+            displayio.release_displays()
+        else:
+            if supervisor.runtime.display:
+                supervisor.runtime.display.deinit()
+            if builtin_display:
+                builtin_display.deinit()
         fb = picodvi.Framebuffer(
             width,
             height,
